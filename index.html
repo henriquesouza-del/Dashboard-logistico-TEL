@@ -1,3 +1,31 @@
+
+Response ready
+
+index.html.txt
+TXT
+esse dashboard esta perfeito, porém eu quero fazer uma pequena alteração somente no dashboard 1 o dasboard CONTROLE NF, no campo observação as vezes a muitos caracteres e acabar que ficando grande demais a descrição...então eu quero colocar quebra de texto nessa coluna, nesse dashboard as colunas principais são carimbo de data/HORA renomeie ela para somente DATA....EU QUERO QUE AS COLUNAS DATA , STATUS NF, NF, ROMANEIO E OBSERVAÇÃO APAREÇAM NA TELA 100% as demais colunas só apareça quando puxar a barra de rolagem de baixo para direita, adeque por favor e ao termina me mande o codigo completo em html aqui no chat para eu copiar e colar no visual code
+
+
+
+
+Planejou ajustar o dashboard CONTROLE NF
+Vou ajustar o Dashboard CONTROLE NF no seu arquivo, leva uns minutos.
+
+
+Li o código do dashboard para planejar os ajustes solicitados
+
+Ajustei o dashboard Controle NF conforme solicitado
+Pronto, alterei somente o dashboard CONTROLE NF:
+
+Coluna renomeada: "Carimbo de data/hora" agora aparece como DATA (na tela e no Excel baixado).
+As 5 colunas principais ocupam 100% da tela: DATA, STATUS NF, NF, ROMANEIO e OBSERVAÇÃO. A Observação fica com metade da largura, porque é a que tem mais texto.
+Demais colunas: ficam à direita e só aparecem quando você puxa a barra de rolagem de baixo para a direita. Cada uma tem 240px; se o texto não couber, ele termina em "…".
+Quebra de texto na Observação: textos longos agora quebram em várias linhas, em vez de esticar a coluna.
+Em telas pequenas, como no celular, as 5 colunas principais mantêm no mínimo 700px no total para não ficarem espremidas.
+Os dashboards 2, 3 e 4 não mudaram. Conferi que o código JavaScript não tem erros de sintaxe, mas não consegui abrir o painel com os dados reais da sua planilha.
+
+O código completo vem na próxima mensagem.
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 
@@ -214,6 +242,21 @@
         #dashboard4 .data-table th:nth-child(10), #dashboard4 .data-table td:nth-child(10) { width: 9%; }
         #dashboard4 .data-table th:nth-child(11), #dashboard4 .data-table td:nth-child(11) { width: 9%; }
         #dashboard4 .data-table th:nth-child(12), #dashboard4 .data-table td:nth-child(12) { width: 10%; }
+
+        /* Dashboard 1 (Controle NF): Data, Status NF, NF, Romaneio e Observação ocupam 100% da tela;
+           as demais colunas ficam à direita e aparecem pela barra de rolagem horizontal */
+        #dashboard1 .table-container { overflow-x: auto; }
+        #dashboard1 .data-table { table-layout: fixed; }
+        #dashboard1 .data-table th {
+            white-space: normal; word-wrap: break-word; overflow-wrap: break-word; vertical-align: bottom;
+        }
+        #dashboard1 .data-table td {
+            vertical-align: top; overflow: hidden; text-overflow: ellipsis;
+        }
+        /* Quebra de texto na coluna Observação */
+        #dashboard1 .data-table td:nth-child(5) {
+            white-space: normal; word-wrap: break-word; overflow-wrap: anywhere; line-height: 1.45;
+        }
 
         @media (max-width: 768px) {
             .header { padding: 12px 16px; }
@@ -625,10 +668,50 @@
             for (let i = 0; i < renamed.length; i++) {
                 if (!usedIdx.has(i)) newIndices.push(i);
             }
-            const newHeaders = newIndices.map(i => renamed[i]);
+            const newHeaders = newIndices.map(i => {
+                const h = renamed[i];
+                return h.toLowerCase().includes('carimbo de data/hora') ? 'Data' : h;
+            });
             const newRows = rows.map(r => newIndices.map(i => r[i] !== undefined ? r[i] : ''));
             return { headers: newHeaders, rows: newRows };
         }
+
+        // Dashboard 1: as 5 colunas principais preenchem 100% da largura visível;
+        // as colunas extras ficam fora da tela, acessíveis pela barra de rolagem horizontal
+        const D1_MAIN_COLS = 5;
+        const D1_MAIN_WIDTHS = [0.13, 0.12, 0.12, 0.13, 0.50]; // Data, Status NF, NF, Romaneio, Observação
+        const D1_EXTRA_COL_WIDTH = 240; // px de cada coluna extra
+        const D1_MIN_MAIN_WIDTH = 700;  // largura mínima das 5 colunas (telas pequenas)
+
+        function layoutDashboard1() {
+            const data = dashboardData['dashboard1'];
+            const table = document.getElementById('table1');
+            if (!data || !table) return;
+            const container = table.parentElement;
+            const visibleWidth = container.clientWidth;
+            if (!visibleWidth) return; // aba oculta: ajusta quando for exibida
+
+            const totalCols = data.headers.length;
+            const mainWidth = Math.max(visibleWidth, D1_MIN_MAIN_WIDTH);
+            const extraCols = Math.max(totalCols - D1_MAIN_COLS, 0);
+
+            let colgroup = table.querySelector('colgroup');
+            if (!colgroup) {
+                colgroup = document.createElement('colgroup');
+                table.insertBefore(colgroup, table.firstChild);
+            }
+            let html = '';
+            for (let i = 0; i < totalCols; i++) {
+                const w = i < D1_MAIN_COLS
+                    ? Math.floor(mainWidth * D1_MAIN_WIDTHS[i])
+                    : D1_EXTRA_COL_WIDTH;
+                html += `<col style="width:${w}px">`;
+            }
+            colgroup.innerHTML = html;
+            table.style.width = (mainWidth + extraCols * D1_EXTRA_COL_WIDTH) + 'px';
+        }
+
+        window.addEventListener('resize', layoutDashboard1);
 
         function normKey(s) {
             return String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -879,6 +962,8 @@
             renderHeaders(`thead${num}`, headers);
             renderBody(`tbody${num}`, visiveis, statusCols);
             renderInfo(`info${num}`, visiveis.length, rows.length);
+
+            if (dashboardId === 'dashboard1') layoutDashboard1();
         }
 
         function setupFilter(dashboardId) {
@@ -909,6 +994,7 @@
                     panels.forEach(p => p.classList.remove('active'));
                     btn.classList.add('active');
                     document.getElementById(targetTab).classList.add('active');
+                    if (targetTab === 'dashboard1') layoutDashboard1();
                 });
             });
         }
